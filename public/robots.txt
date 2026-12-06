@@ -1,3 +1,4 @@
+# Allow crawlers to see X-Robots-Tag and meta noindex directives on /admin/*
 User-agent: Googlebot
 Allow: /
 
@@ -12,3 +13,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://kotekwema.com/sitemap.xml

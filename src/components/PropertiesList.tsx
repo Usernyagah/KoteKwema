@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import PropertyCard from "./PropertyCard";
+import { getClientInitialData, useSSRContext } from "@/context/SSRContext";
 
 interface Property {
   id: string;
@@ -14,7 +15,8 @@ interface Property {
   bathrooms?: number;
   area?: number;
   images: string[];
-  createdAt: any;
+  createdAt?: any;
+  createdAtMs?: number;
 }
 
 interface PropertiesListProps {
@@ -33,9 +35,19 @@ const PropertiesList = ({
   sortBy = "date-desc",
   onTotalCountChange
 }: PropertiesListProps) => {
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { initialData } = useSSRContext();
+  const seededProperties = useMemo(() => {
+    const source = initialData?.properties ?? getClientInitialData()?.properties;
+    if (!source) return null;
+    const actualCategory = category === "all" ? undefined : category;
+    return actualCategory
+      ? source.filter((p) => p.category === actualCategory)
+      : source;
+  }, [initialData, category]);
+
+  const [properties, setProperties] = useState<Property[]>(seededProperties ?? []);
+  const [filteredProperties, setFilteredProperties] = useState<Property[]>(seededProperties ?? []);
+  const [isLoading, setIsLoading] = useState(!seededProperties);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,8 +106,8 @@ const PropertiesList = ({
 
               // Sort manually
               propertiesData.sort((a, b) => {
-                const aTime = a.createdAt?.toMillis?.() || 0;
-                const bTime = b.createdAt?.toMillis?.() || 0;
+                const aTime = a.createdAt?.toMillis?.() ?? a.createdAtMs ?? 0;
+                const bTime = b.createdAt?.toMillis?.() ?? b.createdAtMs ?? 0;
                 return bTime - aTime;
               });
 
@@ -162,15 +174,15 @@ const PropertiesList = ({
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "date-asc":
-          const aTimeAsc = a.createdAt?.toMillis?.() || 0;
-          const bTimeAsc = b.createdAt?.toMillis?.() || 0;
+          const aTimeAsc = a.createdAt?.toMillis?.() ?? a.createdAtMs ?? 0;
+          const bTimeAsc = b.createdAt?.toMillis?.() ?? b.createdAtMs ?? 0;
           return aTimeAsc - bTimeAsc;
         case "alphabetical":
           return a.title.localeCompare(b.title);
         case "date-desc":
         default:
-          const aTimeDesc = a.createdAt?.toMillis?.() || 0;
-          const bTimeDesc = b.createdAt?.toMillis?.() || 0;
+          const aTimeDesc = a.createdAt?.toMillis?.() ?? a.createdAtMs ?? 0;
+          const bTimeDesc = b.createdAt?.toMillis?.() ?? b.createdAtMs ?? 0;
           return bTimeDesc - aTimeDesc;
       }
     });

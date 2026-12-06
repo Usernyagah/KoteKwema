@@ -52,6 +52,8 @@ const Expertise = () => {
               <img
                 src={engineeringImage}
                 alt="Engineering"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute bottom-0 left-0 p-6">
@@ -63,6 +65,8 @@ const Expertise = () => {
               <img
                 src={technologyResearchImage}
                 alt="Technology and Research"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute bottom-0 left-0 p-6">
@@ -80,6 +84,8 @@ const Expertise = () => {
                 <img
                   src={architecturalDesignImage}
                   alt="Architectural Design & Planning"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-colors duration-300 flex items-end">
@@ -94,6 +100,8 @@ const Expertise = () => {
                 <img
                   src={interiorDesignServiceImage}
                   alt="Interior Design"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-colors duration-300 flex items-end">
@@ -108,6 +116,8 @@ const Expertise = () => {
                 <img
                   src={bim3dModelingImage}
                   alt="BIM & 3D Modeling"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-colors duration-300 flex items-end">
@@ -122,6 +132,8 @@ const Expertise = () => {
                 <img
                   src={projectManagementImage}
                   alt="Project Management"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/50 group-hover:bg-black/40 transition-colors duration-300 flex items-end">
@@ -144,6 +156,8 @@ const Expertise = () => {
             <img
               src={area.image}
               alt={area.title}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             <div className="absolute bottom-0 left-0 p-6">

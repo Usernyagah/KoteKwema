@@ -10,56 +10,6 @@ const video1 = adobeStockVideo1;
 const video2 = adobeStockVideo2;
 const video3 = compressedVideo;
 
-// Simplified video enhancement - just draw video to canvas with high quality settings
-const enhanceVideoFrame = (
-  video: HTMLVideoElement,
-  canvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D
-) => {
-  if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
-
-  const width = video.videoWidth;
-  const height = video.videoHeight;
-
-  // Set canvas size to match video
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-
-  // Draw video frame to canvas with maximum quality settings
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  
-  // Additional quality settings for compressed video
-  ctx.filter = 'none'; // Disable any default filtering that might degrade quality
-  
-  // Prevent excessive upscaling - limit to 120% of native resolution
-  const maxUpscale = 1.2;
-  const scaleX = Math.min(canvas.width / width, maxUpscale);
-  const scaleY = Math.min(canvas.height / height, maxUpscale);
-  const scale = Math.min(scaleX, scaleY);
-  
-  // Calculate final dimensions
-  const finalWidth = width * scale;
-  const finalHeight = height * scale;
-  const offsetX = (canvas.width - finalWidth) / 2;
-  const offsetY = (canvas.height - finalHeight) / 2;
-  
-  // Draw the video frame at optimal size to prevent quality loss
-  // If upscaling is needed, limit it to preserve quality
-  if (scale <= 1) {
-    // Downscaling or native size - draw at full quality
-    ctx.drawImage(video, 0, 0, width, height, offsetX, offsetY, finalWidth, finalHeight);
-  } else {
-    // Limited upscaling - draw with quality preservation
-    ctx.drawImage(video, 0, 0, width, height, offsetX, offsetY, finalWidth, finalHeight);
-  }
-  
-  // Ensure pixel-perfect rendering for compressed video
-  // This maintains quality even with compressed source
-};
-
 const Hero = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [videoErrors, setVideoErrors] = useState<boolean[]>([]);
@@ -67,9 +17,6 @@ const Hero = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [loadedVideos, setLoadedVideos] = useState<Set<number>>(new Set([0])); // Only load first video initially
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-  const animationFrameRefs = useRef<(number | null)[]>([]);
-  const progressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const VIDEO_DURATION = 5; // 5 seconds
   
   const slides = [
@@ -81,7 +28,7 @@ const Hero = () => {
     {
       video: video2,
       category: "News",
-      title: "Award recognition for excellence in design",
+      title: "Sustainable architecture for modern communities",
     },
     {
       video: video3,
@@ -233,57 +180,6 @@ const Hero = () => {
     const timer = setTimeout(playCurrentVideo, 100);
     return () => clearTimeout(timer);
   }, [currentSlide, isMobile, loadedVideos]);
-
-  // Real-time video enhancement using canvas
-  useEffect(() => {
-    const enhanceCurrentVideo = () => {
-      const currentVideo = videoRefs.current[currentSlide];
-      const currentCanvas = canvasRefs.current[currentSlide];
-      
-      if (!currentVideo || !currentCanvas || currentVideo.readyState < 2) {
-        return;
-      }
-
-      const ctx = currentCanvas.getContext('2d', { 
-        alpha: false,
-        desynchronized: true,
-        willReadFrequently: false 
-      });
-      
-      if (!ctx) return;
-
-      // Enhance and draw frame
-      enhanceVideoFrame(currentVideo, currentCanvas, ctx);
-    };
-
-    // Start enhancement loop for current video
-    const animate = () => {
-      if (currentSlide >= 0 && videoRefs.current[currentSlide]) {
-        enhanceCurrentVideo();
-        animationFrameRefs.current[currentSlide] = requestAnimationFrame(animate);
-      }
-    };
-
-    // Start animation if video is ready
-    const currentVideo = videoRefs.current[currentSlide];
-    if (currentVideo && currentVideo.readyState >= 2) {
-      animationFrameRefs.current[currentSlide] = requestAnimationFrame(animate);
-    } else if (currentVideo) {
-      currentVideo.addEventListener('loadeddata', () => {
-        animationFrameRefs.current[currentSlide] = requestAnimationFrame(animate);
-      }, { once: true });
-    }
-
-    // Cleanup
-    return () => {
-      animationFrameRefs.current.forEach((frameId, index) => {
-        if (frameId !== null) {
-          cancelAnimationFrame(frameId);
-          animationFrameRefs.current[index] = null;
-        }
-      });
-    };
-  }, [currentSlide]);
 
   // Handle window resize for responsive video sizing
   useEffect(() => {
@@ -463,11 +359,7 @@ const Hero = () => {
               }}
               muted
               playsInline
-              preload={
-                isMobile 
-                  ? (index === currentSlide ? "auto" : "none") // On mobile, only preload current video
-                  : (index === currentSlide ? "auto" : "metadata") // On desktop, preload metadata for others
-              }
+              preload={index === currentSlide ? "metadata" : "none"}
               autoPlay={index === currentSlide}
               disablePictureInPicture
               disableRemotePlayback
@@ -541,7 +433,10 @@ const Hero = () => {
                 }
               }}
             >
-              <source src={slide.video} type="video/mp4" />
+              <source
+                src={slide.video}
+                type={slide.video.toLowerCase().endsWith(".mov") ? "video/quicktime" : "video/mp4"}
+              />
             </video>
           );
         })}

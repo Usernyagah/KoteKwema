@@ -10,7 +10,9 @@ import PropertiesList from "@/components/PropertiesList";
 import ProjectsFilter from "@/components/ProjectsFilter";
 import JobsList from "@/components/JobsList";
 import NewsList from "@/components/NewsList";
-import { useSEO } from "@/hooks/useSEO";
+import { useSEO, BASE_SITE_URL } from "@/hooks/useSEO";
+import { getClientInitialData, useSSRContext } from "@/context/SSRContext";
+import LazyImage from "@/components/LazyImage";
 import { trackPageView } from "@/utils/analytics";
 import heroImage from "@/assets/hero-architecture.jpg";
 import koteKwemaImage from "@/assets/kote kwema.jpg";
@@ -69,7 +71,7 @@ const subtopicContent: Record<string, {
     cards: [
       {
         title: "Sustainable Strategies",
-        content: "We implement passive solar design, natural ventilation, rainwater harvesting, green roofs, and renewable energy systems. Our projects often achieve LEED certification and exceed local environmental standards.",
+        content: "We implement passive solar design, natural ventilation, rainwater harvesting, green roofs, and renewable energy systems tailored to local environmental standards.",
         image: project3
       },
       {
@@ -308,22 +310,18 @@ const subtopicContent: Record<string, {
     ]
   },
   awards: {
-    title: "Awards & Recognition",
-    breadcrumbs: ["Studio", "Awards & Recognition"],
-    description: "We are proud of the recognition we've received for our work in sustainable design and architectural innovation. While we focus on creating meaningful architecture rather than awards, we appreciate when our efforts are acknowledged by industry peers and organizations.",
-    additionalContent: "Recognition for our work validates our commitment to design excellence and sustainable practices. These acknowledgments inspire us to continue pushing boundaries and creating architecture that makes a positive impact on communities and the environment.",
+    title: "Recognition & Milestones",
+    breadcrumbs: ["Studio", "Recognition & Milestones"],
+    description: "Our focus is creating meaningful, sustainable architecture that serves communities in Nairobi and across East Africa. Explore our studio milestones and published recognitions.",
+    additionalContent: "Every project is measured by how well it serves its occupants, respects the local climate, and endures over time.",
     sections: [
       {
         title: "Our Approach to Recognition",
-        content: "While awards are not our primary motivation, we value the recognition that comes from creating exceptional architecture. Each acknowledgment represents our commitment to sustainable design, innovation, and serving our clients and communities with excellence."
+        content: "Rather than chasing awards, we prioritize architectural craft, buildability, and environmental performance for every client and community we serve."
       },
       {
-        title: "Industry Recognition",
-        content: "Our work has been recognized by local and international organizations for excellence in sustainable design, architectural innovation, and community impact. These recognitions reflect our dedication to creating buildings that serve both people and the planet."
-      },
-      {
-        title: "Looking Forward",
-        content: "We continue to focus on creating meaningful architecture that serves communities and respects the environment. Recognition is a welcome byproduct of our commitment to excellence, but our true measure of success is the positive impact our buildings have on the people who use them and the communities they serve."
+        title: "Published Milestones",
+        content: "As our studio completes projects and participates in regional design competitions and industry forums, we share verified project milestones and recognitions in our News & Milestones section."
       }
     ]
   },
@@ -369,9 +367,9 @@ const subtopicContent: Record<string, {
     description: "Latest news about new project wins, team expansion, partnerships, and other important firm developments."
   },
   "news-awards": {
-    title: "Awards & Recognition",
-    breadcrumbs: ["News", "Awards & Recognition"],
-    description: "Recent awards, honors, and recognition received by Kote Kwema for excellence in sustainable architecture and design."
+    title: "Recognition & Milestones",
+    breadcrumbs: ["News", "Recognition & Milestones"],
+    description: "Studio milestones, design competition entries, and published recognition for Kote Kwema's architectural projects."
   },
   // Careers subtopics
   positions: {
@@ -516,11 +514,13 @@ const SubTopicPage = () => {
   const [filterLocation, setFilterLocation] = useState<string>("All locations");
   const [sortBy, setSortBy] = useState<string>("date-desc");
   const [totalCount, setTotalCount] = useState<number>(0);
-  const [dynamicTeamMembers, setDynamicTeamMembers] = useState<Person[]>([]);
+  const { initialData } = useSSRContext();
+  const seededTeam = initialData?.teamMembers ?? getClientInitialData()?.teamMembers ?? [];
+  const [dynamicTeamMembers, setDynamicTeamMembers] = useState<Person[]>(seededTeam);
 
   // Fetch dynamic team members for people-related pages
   useEffect(() => {
-    if (subtopic === "leadership" || subtopic === "architects") {
+    if ((subtopic === "leadership" || subtopic === "architects") && db) {
       const fetchTeam = async () => {
         try {
           const q = query(collection(db, "teamMembers"), orderBy("order", "asc"));
@@ -566,7 +566,7 @@ const SubTopicPage = () => {
   useSEO({
     title: content.title,
     description: content.description,
-    url: `${window.location.origin}${location.pathname}`,
+    url: `${BASE_SITE_URL}${location.pathname}`,
   });
 
   // Analytics tracking
@@ -632,9 +632,12 @@ const SubTopicPage = () => {
                   {[...(content.people || []), ...dynamicTeamMembers].map((person, index) => (
                     <Card key={index} className="overflow-hidden border border-[#E5E5E5] bg-white hover:border-black transition-all duration-300 rounded-none shadow-none group">
                       <div className="aspect-[3/4] overflow-hidden">
-                        <img
+                        <LazyImage
                           src={person.image}
                           alt={person.name}
+                          widthHint={600}
+                          responsiveWidths={[300, 600]}
+                          sizes="(max-width: 768px) 100vw, 400px"
                           className="w-full h-full object-cover"
                           style={{ objectPosition: 'center top' }}
                         />
@@ -658,9 +661,12 @@ const SubTopicPage = () => {
                     <Card key={index} className="overflow-hidden border border-[#E5E5E5] bg-white hover:shadow-lg transition-shadow duration-300">
                       {card.image && (
                         <div className="aspect-[16/9] overflow-hidden">
-                          <img
+                          <LazyImage
                             src={card.image}
                             alt={card.title}
+                            widthHint={900}
+                            responsiveWidths={[400, 800, 1200]}
+                            sizes="(max-width: 768px) 100vw, 560px"
                             className="w-full h-full object-cover"
                           />
                         </div>
@@ -723,7 +729,7 @@ const SubTopicPage = () => {
             {(key === "announcements" || key === "news-awards") && (
               <div className="mt-8 md:mt-12 border-t border-[#E5E5E5] pt-8 md:pt-12">
                 <h3 className="text-2xl md:text-3xl font-light text-black mb-8">
-                  {key === "announcements" ? "Latest Announcements" : "Recent Awards & Recognition"}
+                  {key === "announcements" ? "Latest Announcements" : "Recent Recognition & Milestones"}
                 </h3>
                 <NewsList subtopic={key} />
               </div>

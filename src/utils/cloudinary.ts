@@ -1,16 +1,9 @@
 /**
- * Cloudinary Image Upload Utility
+ * Cloudinary Image Upload & Delivery Utility
  * Free tier: 25GB storage, 25GB bandwidth/month
- * 
- * Setup:
- * 1. Sign up at https://cloudinary.com (free account)
- * 2. Get your Cloud Name, Upload Preset from dashboard
- * 3. Add to .env:
- *    VITE_CLOUDINARY_CLOUD_NAME=your-cloud-name
- *    VITE_CLOUDINARY_UPLOAD_PRESET=your-upload-preset
  */
 
-interface UploadResponse {
+export interface UploadResponse {
   secure_url: string;
   public_id: string;
   format: string;
@@ -27,11 +20,16 @@ interface UploadOptions {
   format?: 'auto' | 'jpg' | 'png' | 'webp';
 }
 
+export interface ImageOptimizeOptions {
+  width?: number;
+  height?: number;
+  crop?: 'limit' | 'fill' | 'fit' | 'scale';
+  quality?: 'auto' | number;
+  format?: 'auto' | 'jpg' | 'png' | 'webp' | 'avif';
+}
+
 /**
  * Upload image to Cloudinary
- * @param file - File object to upload
- * @param options - Upload options (folder, max dimensions, quality, format)
- * @returns Promise with upload response containing secure_url
  */
 export async function uploadImage(
   file: File,
@@ -49,28 +47,22 @@ export async function uploadImage(
     );
   }
 
-  // Validate file type
   if (!file.type.startsWith('image/')) {
     throw new Error('File must be an image');
   }
 
-  // Validate file size (max 10MB for free tier)
   const maxSize = 10 * 1024 * 1024; // 10MB
   if (file.size > maxSize) {
     throw new Error('File size must be less than 10MB');
   }
 
-  // Build form data
   const formData = new FormData();
   formData.append('file', file);
   formData.append('upload_preset', uploadPreset);
-  
+
   if (options.folder) {
     formData.append('folder', options.folder);
   }
-
-  // Note: Transformations are applied via URL after upload, not during upload
-  // This keeps the upload simple and compatible with unsigned presets
 
   try {
     const response = await fetch(
@@ -84,20 +76,23 @@ export async function uploadImage(
     const responseData = await response.json().catch(() => null);
 
     if (!response.ok) {
-      // Cloudinary returns error details in responseData.error
-      const errorMessage = responseData?.error?.message || 
-                          `Upload failed: ${response.status} ${response.statusText}`;
-      
-      // Provide helpful error messages for common issues
+      const errorMessage =
+        responseData?.error?.message ||
+        `Upload failed: ${response.status} ${response.statusText}`;
+
       if (response.status === 400) {
         if (errorMessage.includes('upload preset') || errorMessage.includes('preset')) {
-          throw new Error(`Invalid upload preset. Please check VITE_CLOUDINARY_UPLOAD_PRESET in your environment variables. Error: ${errorMessage}`);
+          throw new Error(
+            `Invalid upload preset. Please check VITE_CLOUDINARY_UPLOAD_PRESET in your environment variables. Error: ${errorMessage}`
+          );
         }
         if (errorMessage.includes('unsigned')) {
-          throw new Error(`Upload preset must be set to "Unsigned" mode in Cloudinary settings. Error: ${errorMessage}`);
+          throw new Error(
+            `Upload preset must be set to "Unsigned" mode in Cloudinary settings. Error: ${errorMessage}`
+          );
         }
       }
-      
+
       throw new Error(errorMessage);
     }
 
@@ -116,58 +111,127 @@ export async function uploadImage(
 
 /**
  * Upload multiple images
- * @param files - Array of File objects
- * @param options - Upload options
- * @returns Promise with array of upload responses
  */
 export async function uploadImages(
   files: File[],
   options: UploadOptions = {}
 ): Promise<UploadResponse[]> {
-  const uploadPromises = files.map((file) => uploadImage(file, options));
-  return Promise.all(uploadPromises);
+  return Promise.all(files.map((file) => uploadImage(file, options)));
 }
 
 /**
  * Delete image from Cloudinary (requires signed uploads or admin API)
- * Note: For unsigned uploads, you'll need to use Cloudinary Admin API
- * This is a placeholder - implement if needed with server-side API
  */
-export async function deleteImage(publicId: string): Promise<void> {
-  // This requires server-side implementation with Cloudinary Admin API
-  // For unsigned uploads, images are typically kept unless manually deleted
+export async function deleteImage(_publicId: string): Promise<void> {
   throw new Error('Delete functionality requires server-side Cloudinary Admin API');
 }
 
-/**
- * Get optimized image URL with transformations
- * @param publicId - Cloudinary public ID or full URL
- * @param transformations - Transformation string (e.g., "w_800,h_600,c_fill,q_auto")
- * @returns Optimized image URL
- */
-export function getOptimizedImageUrl(
-  publicId: string,
-  transformations: string = 'q_auto,f_auto'
-): string {
-  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  
-  if (!cloudName) {
-    // If publicId is already a full URL, return as-is
-    if (publicId.startsWith('http')) {
-      return publicId;
-    }
-    throw new Error('Cloudinary cloud name not configured');
+function buildTransformationString(options: ImageOptimizeOptions | string): string {
+  if (typeof options === 'string') {
+    return options;
   }
 
-  // If it's already a Cloudinary URL, extract public_id
-  let imagePublicId = publicId;
-  if (publicId.includes('cloudinary.com')) {
-    const match = publicId.match(/\/v\d+\/(.+)$/);
-    if (match) {
-      imagePublicId = match[1].replace(/\.[^.]+$/, ''); // Remove extension
-    }
+  const parts: string[] = [
+    `f_${options.format ?? 'auto'}`,
+    `q_${options.quality ?? 'auto'}`,
+  ];
+
+  if (options.width) {
+    parts.push(`w_${options.width}`);
+  }
+  if (options.height) {
+    parts.push(`h_${options.height}`);
+  }
+  if (options.width || options.height) {
+    parts.push(`c_${options.crop ?? 'limit'}`);
   }
 
-  return `https://res.cloudinary.com/${cloudName}/image/upload/${transformations}/${imagePublicId}`;
+  return parts.join(',');
 }
 
+/**
+ * Return an optimized delivery URL for Cloudinary or Unsplash images.
+ * Works with full Cloudinary URLs even when VITE_CLOUDINARY_CLOUD_NAME is not set.
+ */
+export function getOptimizedImageUrl(
+  publicIdOrUrl: string,
+  transformationsOrOptions: string | ImageOptimizeOptions = 'f_auto,q_auto'
+): string {
+  if (!publicIdOrUrl) return publicIdOrUrl;
+
+  // Handle full Cloudinary URLs directly (preserve cloud name and version/public_id)
+  if (publicIdOrUrl.includes('res.cloudinary.com') && publicIdOrUrl.includes('/image/upload/')) {
+    const transformStr = buildTransformationString(transformationsOrOptions);
+    const [prefix, rest] = publicIdOrUrl.split('/image/upload/');
+    if (!prefix || !rest) return publicIdOrUrl;
+
+    // Strip any existing transformation segment before v123456/ or folder/file
+    const versionMatch = rest.match(/(?:^|.*?)(v\d+\/.+)$/);
+    if (versionMatch) {
+      return `${prefix}/image/upload/${transformStr}/${versionMatch[1]}`;
+    }
+
+    // Avoid duplicating if the exact transform is already applied
+    if (rest.startsWith(`${transformStr}/`)) {
+      return publicIdOrUrl;
+    }
+
+    return `${prefix}/image/upload/${transformStr}/${rest}`;
+  }
+
+  // Handle Unsplash URLs cleanly
+  if (publicIdOrUrl.includes('images.unsplash.com') && typeof transformationsOrOptions !== 'string') {
+    try {
+      const parsed = new URL(publicIdOrUrl);
+      if (transformationsOrOptions.width) {
+        parsed.searchParams.set('w', String(transformationsOrOptions.width));
+      }
+      if (transformationsOrOptions.height) {
+        parsed.searchParams.set('h', String(transformationsOrOptions.height));
+      }
+      parsed.searchParams.set('auto', 'format');
+      parsed.searchParams.set('q', String(typeof transformationsOrOptions.quality === 'number' ? transformationsOrOptions.quality : 80));
+      return parsed.toString();
+    } catch {
+      return publicIdOrUrl;
+    }
+  }
+
+  // Non-Cloudinary full URLs or local asset paths
+  if (
+    publicIdOrUrl.startsWith('http') ||
+    publicIdOrUrl.startsWith('/') ||
+    publicIdOrUrl.startsWith('data:') ||
+    publicIdOrUrl.startsWith('blob:')
+  ) {
+    return publicIdOrUrl;
+  }
+
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+  if (!cloudName) {
+    return publicIdOrUrl;
+  }
+
+  const transformStr = buildTransformationString(transformationsOrOptions);
+  return `https://res.cloudinary.com/${cloudName}/image/upload/${transformStr}/${publicIdOrUrl}`;
+}
+
+/**
+ * Generate a responsive srcSet string for Cloudinary or Unsplash URLs.
+ */
+export function getResponsiveSrcSet(
+  url: string,
+  widths: number[] = [400, 800, 1200]
+): string | undefined {
+  if (!url) return undefined;
+  const isCloudinary = url.includes('res.cloudinary.com') && url.includes('/image/upload/');
+  const isUnsplash = url.includes('images.unsplash.com');
+
+  if (!isCloudinary && !isUnsplash) {
+    return undefined;
+  }
+
+  return widths
+    .map((w) => `${getOptimizedImageUrl(url, { width: w, crop: 'limit', quality: 'auto', format: 'auto' })} ${w}w`)
+    .join(', ');
+}

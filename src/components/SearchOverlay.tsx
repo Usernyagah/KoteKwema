@@ -36,7 +36,7 @@ const searchIndex: SearchResult[] = [
   { title: "About", href: "/studio/about", category: "Studio", description: "Learn about Kote Kwema's history, mission, and vision" },
   { title: "History & Philosophy", href: "/studio/history", category: "Studio", description: "Our journey and core principles" },
   { title: "Work Process", href: "/studio/process", category: "Studio", description: "Our collaborative design process" },
-  { title: "Awards & Recognition", href: "/studio/awards", category: "Studio", description: "Recognition for our work" },
+  { title: "Recognition & Milestones", href: "/studio/awards", category: "Studio", description: "Studio milestones and published recognition" },
   
   // People subtopics
   { title: "Leadership", href: "/people/leadership", category: "People", description: "Our leadership team" },
@@ -44,7 +44,7 @@ const searchIndex: SearchResult[] = [
   
   // News subtopics
   { title: "Firm Announcements", href: "/news/announcements", category: "News", description: "Latest firm announcements" },
-  { title: "Awards & Recognition", href: "/news/news-awards", category: "News", description: "Awards and recognition news" },
+  { title: "Recognition & Milestones", href: "/news/news-awards", category: "News", description: "Studio milestones and recognition news" },
   
   // Careers subtopics
   { title: "Open Positions", href: "/careers/positions", category: "Careers", description: "Current job openings" },

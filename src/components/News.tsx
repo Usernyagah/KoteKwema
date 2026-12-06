@@ -88,17 +88,15 @@ const News = () => {
               News
             </h2>
             <p className="text-lg text-white font-bold w-full hidden md:block">
-              Stay informed about our latest projects, industry insights, awards, and firm announcements. Explore thought leadership articles on architectural trends, sustainable design, and the future of urban development in Kenya and beyond.
+              Stay informed about our latest projects, industry insights, studio milestones, and firm announcements. Explore perspectives on architectural trends, sustainable design, and urban development in Kenya and East Africa.
               <br /><br />
-              <strong>Firm Announcements:</strong> New project wins, strategic partnerships, and team expansion updates.
+              <strong>Firm Announcements:</strong> New projects, strategic partnerships, and studio updates.
               <br /><br />
-              <strong>Awards & Recognition:</strong> Recognition for excellence in sustainable design and architectural innovation from industry organizations and publications.
+              <strong>Recognition &amp; Milestones:</strong> Project milestones, design competitions, and studio recognitions.
               <br /><br />
               <strong>Industry Insights:</strong> Articles and perspectives on green building, urban planning trends, and sustainable materials in modern architecture.
               <br /><br />
-              <strong>Events & Speaking:</strong> Upcoming conferences and speaking engagements where our team shares insights on innovative green building techniques and sustainable design.
-              <br /><br />
-              <strong>Press Coverage:</strong> Featured in leading architecture and design publications. Read about our latest projects and design philosophy.
+              <strong>Events &amp; Speaking:</strong> Conferences and discussions where our team shares insights on passive design, BIM, and sustainable construction.
             </p>
           </div>
           
@@ -107,8 +105,10 @@ const News = () => {
         <div className="col-span-1 md:col-span-3 space-y-4">
           <Link to="/news/announcements" className="relative h-[200px] md:h-[450px] block group cursor-pointer mb-4">
             <img
-              src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&h=800&fit=crop&q=80"
+              src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&h=800&fit=crop&q=80&auto=format"
               alt="Latest news"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             <div className="hidden md:block absolute bottom-0 left-0 p-6">

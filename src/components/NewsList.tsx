@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { collection, query, where, orderBy, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { format } from "date-fns";
 import { ChevronRight, Calendar, User, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import LazyImage from "@/components/LazyImage";
+import { getOptimizedImageUrl, getResponsiveSrcSet } from "@/utils/cloudinary";
+import { getClientInitialData, useSSRContext } from "@/context/SSRContext";
 
 interface NewsArticle {
     id: string;
@@ -16,16 +19,59 @@ interface NewsArticle {
     imageUrl?: string;
     published: boolean;
     publishedDate?: any;
-    createdAt: any;
+    createdAt?: any;
+    publishedDateMs?: number;
+    createdAtMs?: number;
 }
+
+const formatArticleDate = (article: NewsArticle, pattern: string) => {
+    if (article.publishedDate?.toDate) {
+        return format(article.publishedDate.toDate(), pattern);
+    }
+    if (typeof article.publishedDateMs === "number") {
+        return format(new Date(article.publishedDateMs), pattern);
+    }
+    if (article.createdAt?.toDate) {
+        return format(article.createdAt.toDate(), pattern);
+    }
+    if (typeof article.createdAtMs === "number") {
+        return format(new Date(article.createdAtMs), pattern);
+    }
+    return "";
+};
+
+const filterNewsBySubtopic = (items: NewsArticle[], subtopic: string) => {
+    const categories = subtopic === "announcements"
+        ? ["News", "Architecture", "Firm", "Update"]
+        : ["Awards", "Recognition", "Honor", "Competition"];
+
+    return items.filter((item) => {
+        if (item.published !== true) return false;
+        const category = (item.category || "").toLowerCase();
+        if (subtopic === "announcements") {
+            const awardKeywords = ["award", "recognition", "honor", "competition"];
+            const isAward = awardKeywords.some((kw) => category.includes(kw));
+            return !isAward || categories.some((cat) => category.includes(cat.toLowerCase()));
+        }
+        if (subtopic === "all" || !subtopic) return true;
+        return categories.some((cat) => category.includes(cat.toLowerCase()));
+    });
+};
 
 interface NewsListProps {
     subtopic: string; // 'announcements' or 'news-awards'
 }
 
 const NewsList = ({ subtopic }: NewsListProps) => {
-    const [articles, setArticles] = useState<NewsArticle[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const { initialData } = useSSRContext();
+    const seededArticles = useMemo(() => {
+        const source = initialData?.news ?? getClientInitialData()?.news;
+        if (!source) return null;
+        return filterNewsBySubtopic(source, subtopic);
+    }, [initialData, subtopic]);
+
+    const [articles, setArticles] = useState<NewsArticle[]>(seededArticles ?? []);
+    const [isLoading, setIsLoading] = useState(!seededArticles);
     const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
 
     useEffect(() => {
@@ -115,9 +161,12 @@ const NewsList = ({ subtopic }: NewsListProps) => {
                         {/* Image Container */}
                         <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100 mb-6">
                             {article.imageUrl ? (
-                                <img
+                                <LazyImage
                                     src={article.imageUrl}
                                     alt={article.title}
+                                    widthHint={800}
+                                    responsiveWidths={[400, 800, 1200]}
+                                    sizes="(max-width: 768px) 100vw, 560px"
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                                 />
                             ) : (
@@ -135,7 +184,7 @@ const NewsList = ({ subtopic }: NewsListProps) => {
                         {/* Text Content */}
                         <div className="flex-1 flex flex-col">
                             <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-[#666666] mb-4 font-light">
-                                <span>{article.publishedDate ? format(article.publishedDate.toDate(), "MMM d, yyyy") : format(article.createdAt.toDate(), "MMM d, yyyy")}</span>
+                                <span>{formatArticleDate(article, "MMM d, yyyy")}</span>
                                 <span className="w-1 h-1 bg-gray-300 rounded-full" />
                                 <span>{article.author || "Kote Kwema"}</span>
                             </div>
@@ -165,9 +214,12 @@ const NewsList = ({ subtopic }: NewsListProps) => {
                             {selectedArticle.imageUrl && (
                                 <div className="aspect-[21/9] w-full overflow-hidden">
                                     <img
-                                        src={selectedArticle.imageUrl}
+                                        src={getOptimizedImageUrl(selectedArticle.imageUrl, { width: 1400, crop: "limit", quality: "auto", format: "auto" })}
+                                        srcSet={getResponsiveSrcSet(selectedArticle.imageUrl, [600, 1000, 1400])}
+                                        sizes="(max-width: 768px) 100vw, 896px"
                                         alt={selectedArticle.title}
                                         className="w-full h-full object-cover"
+                                        decoding="async"
                                     />
                                 </div>
                             )}
@@ -191,7 +243,7 @@ const NewsList = ({ subtopic }: NewsListProps) => {
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Calendar size={12} strokeWidth={1.5} className="text-black" />
-                                            <span>{selectedArticle.publishedDate ? format(selectedArticle.publishedDate.toDate(), "MMMM d, yyyy") : format(selectedArticle.createdAt.toDate(), "MMMM d, yyyy")}</span>
+                                            <span>{formatArticleDate(selectedArticle, "MMMM d, yyyy")}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Tag size={12} strokeWidth={1.5} className="text-black" />

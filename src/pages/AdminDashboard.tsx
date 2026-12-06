@@ -15,8 +15,14 @@ import ContactSubmissions from "@/components/admin/ContactSubmissions";
 import TeamManagement from "@/components/admin/TeamManagement";
 import NewsManagement from "@/components/admin/NewsManagement";
 import Settings from "@/components/admin/Settings";
+import { useSEO } from "@/hooks/useSEO";
 
 const AdminDashboard = () => {
+  useSEO({
+    title: "Admin Dashboard",
+    description: "Restricted administration dashboard.",
+    robots: "noindex, nofollow",
+  });
   const [user, loading] = useAuthState(auth);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();

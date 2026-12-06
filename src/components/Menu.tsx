@@ -47,7 +47,7 @@ const studioSubcategories = [
   { name: "About", href: "/studio/about" },
   { name: "History & Philosophy", href: "/studio/history" },
   { name: "Work Process", href: "/studio/process" },
-  { name: "Awards & Recognition", href: "/studio/awards" },
+  { name: "Recognition & Milestones", href: "/studio/awards" },
 ];
 
 const peopleSubcategories = [
@@ -57,7 +57,7 @@ const peopleSubcategories = [
 
 const newsSubcategories = [
   { name: "Firm Announcements", href: "/news/announcements" },
-  { name: "Awards & Recognition", href: "/news/news-awards" },
+  { name: "Recognition & Milestones", href: "/news/news-awards" },
 ];
 
 const careersSubcategories = [

@@ -17,6 +17,8 @@ const Architecture = () => {
           <img
             src={project1}
             alt="Architecture"
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
           <div className="absolute bottom-0 left-0 p-4 sm:p-6">

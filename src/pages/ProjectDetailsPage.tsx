@@ -6,7 +6,9 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useSEO } from "@/hooks/useSEO";
+import { useSEO, BASE_SITE_URL } from "@/hooks/useSEO";
+import { getClientInitialData, useSSRContext } from "@/context/SSRContext";
+import { getOptimizedImageUrl, getResponsiveSrcSet } from "@/utils/cloudinary";
 
 interface Project {
   id: string;
@@ -29,8 +31,14 @@ export default function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const [project, setProject] = useState<Project | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { initialData } = useSSRContext();
+  const initialProject = useMemo(() => {
+    const source = initialData?.properties ?? getClientInitialData()?.properties;
+    return source?.find((p) => p.id === id) ?? null;
+  }, [initialData, id]);
+
+  const [project, setProject] = useState<Project | null>(initialProject);
+  const [isLoading, setIsLoading] = useState(!initialProject);
   const [error, setError] = useState<string | null>(null);
   const [slideIndex, setSlideIndex] = useState(0);
 
@@ -93,7 +101,10 @@ export default function ProjectDetailsPage() {
   useSEO({
     title: project?.title ? `Projects | ${project.title}` : "Projects",
     description: project?.description?.slice(0, 160) || "Project details",
-    url: `${window.location.origin}${location.pathname}`,
+    image: project?.images?.[0]
+      ? getOptimizedImageUrl(project.images[0], { width: 1200, quality: "auto", format: "auto" })
+      : undefined,
+    url: `${BASE_SITE_URL}${location.pathname}`,
   });
 
   const canGoPrev = images.length > 1;
@@ -155,12 +166,14 @@ export default function ProjectDetailsPage() {
                   {/* Main Image */}
                   <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100 group">
                     <img
-                      src={images[slideIndex]}
+                      src={getOptimizedImageUrl(images[slideIndex], { width: 1400, crop: "limit", quality: "auto", format: "auto" })}
+                      srcSet={getResponsiveSrcSet(images[slideIndex], [600, 1000, 1400])}
+                      sizes="(max-width: 768px) 100vw, 1152px"
                       alt={`${project.title} - Slide ${slideIndex + 1}`}
                       className="w-full h-full object-cover"
+                      decoding="async"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          "https://via.placeholder.com/1200x675?text=No+Image";
+                        (e.target as HTMLImageElement).src = "/placeholder.svg";
                       }}
                     />
 
@@ -202,12 +215,13 @@ export default function ProjectDetailsPage() {
                             }`}
                         >
                           <img
-                            src={img}
+                            src={getOptimizedImageUrl(img, { width: 320, crop: "limit", quality: "auto", format: "auto" })}
                             alt={`Thumbnail ${idx + 1}`}
                             className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src =
-                                "https://via.placeholder.com/1200x675?text=No+Image";
+                              (e.target as HTMLImageElement).src = "/placeholder.svg";
                             }}
                           />
                         </button>

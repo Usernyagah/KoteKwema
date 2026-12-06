@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Ruler, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { getOptimizedImageUrl, getResponsiveSrcSet } from "@/utils/cloudinary";
 
 interface Property {
   id: string;
@@ -92,11 +93,14 @@ const PropertyDetailsDialog = ({ property, isOpen, onClose }: PropertyDetailsDia
               {/* Main Image */}
               <div className="relative aspect-video overflow-hidden rounded-lg bg-gray-100 group">
                 <img
-                  src={images[currentImageIndex]}
+                  src={getOptimizedImageUrl(images[currentImageIndex], { width: 1400, crop: "limit", quality: "auto", format: "auto" })}
+                  srcSet={getResponsiveSrcSet(images[currentImageIndex], [600, 1000, 1400])}
+                  sizes="(max-width: 768px) 100vw, 1152px"
                   alt={`${property.title} - Image ${currentImageIndex + 1}`}
                   className="w-full h-full object-cover"
+                  decoding="async"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = "https://via.placeholder.com/1200x675?text=No+Image";
+                    (e.target as HTMLImageElement).src = "/placeholder.svg";
                   }}
                 />
 
@@ -143,11 +147,13 @@ const PropertyDetailsDialog = ({ property, isOpen, onClose }: PropertyDetailsDia
                         }`}
                     >
                       <img
-                        src={image}
+                        src={getOptimizedImageUrl(image, { width: 320, crop: "limit", quality: "auto", format: "auto" })}
                         alt={`Thumbnail ${index + 1}`}
                         className="w-full h-full object-cover"
+                        loading="lazy"
+                        decoding="async"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = "https://via.placeholder.com/200x112?text=No+Image";
+                          (e.target as HTMLImageElement).src = "/placeholder.svg";
                         }}
                       />
                     </button>

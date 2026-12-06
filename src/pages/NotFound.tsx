@@ -10,6 +10,7 @@ const NotFound = () => {
   useSEO({
     title: "Page Not Found",
     description: "The page you're looking for doesn't exist. Return to Kote Kwema's homepage to explore our architecture projects and services.",
+    robots: "noindex, follow",
   });
 
   useEffect(() => {
